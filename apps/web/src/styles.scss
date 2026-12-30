@@ -1,0 +1,26 @@
+@use '@angular/material' as mat;
+html {
+  color-scheme: light;
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$green-palette,
+        tertiary: mat.$chartreuse-palette,
+      ),
+      typography: Inter,
+      density: 0,
+    )
+  );
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font-family: Inter, Arial, sans-serif;
+}
+button,
+input,
+select {
+  font: inherit;
+}

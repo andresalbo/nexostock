@@ -1,0 +1,42 @@
+name: nexostock
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: nexostock
+      POSTGRES_USER: nexostock
+      POSTGRES_PASSWORD: nexostock
+    ports: ["5432:5432"]
+    volumes: ["nexostock-data:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nexostock"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://nexostock:nexostock@postgres:5432/nexostock?schema=public
+      PORT: 3000
+      CORS_ORIGIN: http://localhost:4200
+      JWT_SECRET: ${JWT_SECRET:-dev-only-secret}
+      SEED_COUNT: ${SEED_COUNT:-300000}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports: ["3000:3000"]
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    depends_on:
+      - api
+    ports: ["4200:80"]
+
+volumes:
+  nexostock-data:

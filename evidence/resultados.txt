@@ -1,0 +1,21 @@
+PROCESO ACTUAL
+Valor total
+ARS187,289,361,569
+Sin stock
+622
+Stock bajo
+6,178
+Duración
+10.0 s
+Cerrar
+
+PROCESO ANTERIOR
+Valor total
+ARS187,289,361,569
+Sin stock
+622
+Stock bajo
+6,178
+Duración
+30.0 s
+Cerrar

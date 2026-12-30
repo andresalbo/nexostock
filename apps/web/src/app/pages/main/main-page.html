@@ -1,0 +1,201 @@
+<header>
+  <div>
+    <span class="logo">NS</span><strong>NexoStock</strong><span class="muted">/ Catálogo</span>
+  </div>
+  <button class="logout-button" mat-button (click)="logout()">Salir</button>
+</header>
+<main class="shell">
+  <section class="hero">
+    <div>
+      <span class="eyebrow">CATÁLOGO OPERATIVO</span>
+      <h1>{{ meta()?.total | number }} productos</h1>
+      <p>Exploración paginada de inventario sintético de alto volumen.</p>
+    </div>
+    <div class="metric">
+      <span>Última consulta</span><strong>{{ meta()?.durationMs ?? '—' }} ms</strong>
+    </div>
+  </section>
+  <mat-card class="filters"
+    ><div class="filter-grid">
+      <mat-form-field
+        ><mat-label>SKU o descripción</mat-label
+        ><input matInput [(ngModel)]="filters.query" (keyup.enter)="load(true)" /></mat-form-field
+      ><mat-form-field
+        ><mat-label>Categoría</mat-label
+        ><mat-select [(ngModel)]="filters.categoryId"
+          ><mat-option value="">Todas</mat-option>
+          @for (x of categories(); track x.id) {
+            <mat-option [value]="x.id">{{ x.name }}</mat-option>
+          }
+        </mat-select></mat-form-field
+      ><mat-form-field
+        ><mat-label>Proveedor</mat-label
+        ><mat-select [(ngModel)]="filters.supplierId"
+          ><mat-option value="">Todos</mat-option>
+          @for (x of suppliers(); track x.id) {
+            <mat-option [value]="x.id">{{ x.name }}</mat-option>
+          }
+        </mat-select></mat-form-field
+      ><mat-form-field
+        ><mat-label>Depósito</mat-label
+        ><mat-select [(ngModel)]="filters.warehouseId"
+          ><mat-option value="">Todos</mat-option>
+          @for (x of warehouses(); track x.id) {
+            <mat-option [value]="x.id">{{ x.name }}</mat-option>
+          }
+        </mat-select></mat-form-field
+      ><mat-form-field
+        ><mat-label>Estado</mat-label
+        ><mat-select [(ngModel)]="filters.status"
+          ><mat-option value="">Todos</mat-option><mat-option value="ACTIVE">Activo</mat-option
+          ><mat-option value="PAUSED">Pausado</mat-option
+          ><mat-option value="DISCONTINUED">Discontinuado</mat-option></mat-select
+        ></mat-form-field
+      ><mat-form-field
+        ><mat-label>Stock mín.</mat-label
+        ><input matInput type="number" [(ngModel)]="filters.stockMin" /></mat-form-field
+      ><mat-form-field
+        ><mat-label>Stock máx.</mat-label
+        ><input matInput type="number" [(ngModel)]="filters.stockMax" /></mat-form-field
+      ><button class="apply-button" mat-flat-button (click)="load(true)">Aplicar</button>
+    </div></mat-card
+  >
+  <section class="table-card">
+    @if (loading()) {
+      <mat-progress-bar mode="indeterminate" />
+    }
+    @if (error()) {
+      <div class="state error">
+        {{ error() }} <button mat-button (click)="load()">Reintentar</button>
+      </div>
+    } @else if (!loading() && !products().length) {
+      <div class="state">No encontramos productos con estos filtros.</div>
+    } @else {
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>
+                <input
+                  type="checkbox"
+                  aria-label="Seleccionar página"
+                  [checked]="selected().size === products().length"
+                  (change)="togglePage()"
+                />
+              </th>
+              <th (click)="sort('sku')">SKU</th>
+              <th (click)="sort('name')">Producto</th>
+              <th>Categoría</th>
+              <th>Proveedor</th>
+              <th>Depósito</th>
+              <th (click)="sort('stock')">Stock</th>
+              <th>Reservado</th>
+              <th (click)="sort('unitPrice')">Precio</th>
+              <th>Estado</th>
+              <th (click)="sort('updatedAt')">Actualizado</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of products(); track p.id) {
+              <tr>
+                <td>
+                  <input
+                    type="checkbox"
+                    [checked]="selected().has(p.id)"
+                    [attr.aria-label]="'Seleccionar ' + p.sku"
+                    (change)="toggle(p.id)"
+                  />
+                </td>
+                <td class="mono">{{ p.sku }}</td>
+                <td>
+                  <strong>{{ p.name }}</strong>
+                </td>
+                <td>{{ p.category.name }}</td>
+                <td>{{ p.supplier.name }}</td>
+                <td>{{ p.warehouse.name }}</td>
+                <td>{{ p.stock }}</td>
+                <td>{{ p.reservedStock }}</td>
+                <td>{{ +p.unitPrice | currency: 'ARS' : 'symbol' : '1.2-2' }}</td>
+                <td>
+                  <span class="status" [class]="p.status.toLowerCase()">{{ p.status }}</span>
+                </td>
+                <td>{{ p.updatedAt | date: 'short' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <footer class="pager">
+        <span
+          >{{ selected().size }} seleccionados · Página {{ filters.page }} de {{ pages() }}</span
+        >
+        <div>
+          <button mat-button [disabled]="filters.page === 1" (click)="page(-1)">Anterior</button
+          ><button mat-button [disabled]="filters.page === pages()" (click)="page(1)">
+            Siguiente
+          </button>
+        </div>
+      </footer>
+    }
+  </section>
+  <section class="analysis">
+    <div>
+      <span class="eyebrow">LABORATORIO DE RENDIMIENTO</span>
+      <h2>300.000 registros · ~10 segundos</h2>
+      <p>La versión principal delega el cálculo a un Web Worker para mantener la UI fluida.</p>
+    </div>
+    <mat-card>
+      <strong>Simulación de riesgo de inventario</strong>
+      <p>
+        Ejecuta múltiples escenarios matemáticos sobre todo el catálogo para comparar la respuesta
+        de la interfaz.
+      </p>
+      <button mat-flat-button [disabled]="analysisRunning()" (click)="runAnalysis()">
+        Procesar 300.000 registros
+      </button>
+    </mat-card>
+  </section>
+
+  @if (analysisOpen()) {
+    <div class="analysis-modal-backdrop">
+      <section
+        class="analysis-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="analysis-title"
+      >
+        <span class="eyebrow">PROCESAMIENTO INTENSIVO</span>
+        <h2 id="analysis-title">Analizando 300.000 registros</h2>
+        @if (analysisRunning()) {
+          <p>
+            Calculando escenarios de demanda, riesgo y rotación. Duración estimada: 10 segundos.
+          </p>
+          <mat-progress-bar mode="determinate" [value]="analysisProgress()" />
+          <div class="progress-copy">
+            <strong>{{ analysisProgress() }}%</strong>
+            <span>La interfaz debería responder mientras este valor avanza.</span>
+          </div>
+          <button mat-button (click)="cancelAnalysis()">Cancelar</button>
+        } @else if (analysisResult(); as r) {
+          <mat-progress-bar mode="determinate" [value]="100" />
+          <div class="results">
+            <div>
+              <span>Valor total</span
+              ><strong>{{ r.totalValue | currency: 'ARS' : 'symbol' : '1.0-0' }}</strong>
+            </div>
+            <div>
+              <span>Sin stock</span><strong>{{ r.outOfStock | number }}</strong>
+            </div>
+            <div>
+              <span>Stock bajo</span><strong>{{ r.lowStock | number }}</strong>
+            </div>
+            <div>
+              <span>Duración</span><strong>{{ analysisMs() / 1000 | number: '1.1-1' }} s</strong>
+            </div>
+          </div>
+          <button mat-flat-button (click)="closeAnalysis()">Cerrar</button>
+        }
+      </section>
+    </div>
+  }
+</main>
